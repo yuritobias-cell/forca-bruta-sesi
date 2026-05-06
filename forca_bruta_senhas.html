@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Força Bruta — Prof. Yuri Tobias · SESI</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f4; --bg3: #eeede9;
+    --text: #1a1a18; --text2: #6b6b67; --text3: #9b9b96;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --info: #185fa5; --info-bg: #e6f1fb;
+    --success: #0f6e56; --success-bg: #e1f5ee;
+    --warn: #854f0b; --warn-bg: #faeeda;
+    --danger: #a32d2d; --danger-bg: #fcebeb;
+    --sesi-blue: #003087; --sesi-green: #6ab04c;
+    --radius: 8px; --radius-lg: 12px;
+    --mono: 'Courier New', Courier, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+      --text: #f0efeb; --text2: #a8a8a3; --text3: #6b6b67;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --info: #85b7eb; --info-bg: #042c53;
+      --success: #5dcaa5; --success-bg: #04342c;
+      --warn: #ef9f27; --warn-bg: #412402;
+      --danger: #f09595; --danger-bg: #501313;
+    }
+  }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .page-header {
+    background: var(--sesi-blue);
+    padding: 1rem 2rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .page-header img { height: 44px; display: block; }
+  .header-info { text-align: right; }
+  .header-info .prof { color: #ffffff; font-size: 14px; font-weight: 500; }
+  .header-info .disciplina { color: rgba(255,255,255,0.65); font-size: 12px; margin-top: 2px; }
+  .header-accent { height: 4px; background: linear-gradient(90deg, var(--sesi-blue) 0%, var(--sesi-green) 100%); }
+  .container { max-width: 720px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+  h1 { font-size: 20px; font-weight: 500; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--text2); margin-bottom: 2rem; }
+  .sec { margin-bottom: 1.5rem; }
+  label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 5px; }
+  input[type=text], select {
+    width: 100%; padding: 8px 12px; border: 1px solid var(--border2);
+    border-radius: var(--radius); background: var(--bg); color: var(--text);
+    font-size: 15px; outline: none;
+  }
+  input[type=text]:focus, select:focus { border-color: var(--info); box-shadow: 0 0 0 3px rgba(24,95,165,0.15); }
+  input[type=range] { width: 100%; cursor: pointer; accent-color: var(--sesi-blue); }
+  button {
+    padding: 8px 18px; border: 1px solid var(--border2); border-radius: var(--radius);
+    background: var(--bg); color: var(--text); font-size: 14px; cursor: pointer; transition: background 0.15s;
+  }
+  button:hover { background: var(--bg2); }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat-card { background: var(--bg2); border-radius: var(--radius); padding: 0.75rem 1rem; }
+  .stat-lbl { font-size: 12px; color: var(--text2); margin: 0 0 3px; }
+  .stat-val { font-size: 16px; font-weight: 500; margin: 0; font-family: var(--mono); }
+  .formula-box { background: var(--bg2); border-radius: var(--radius); padding: 0.75rem 1rem; font-family: var(--mono); }
+  .proj-table { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .proj-header { background: var(--bg2); padding: 8px 12px; font-size: 11px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+  .proj-row { display: grid; grid-template-columns: 1fr 110px 160px; gap: 12px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--border); font-size: 13px; }
+  .speed-box { background: var(--bg2); border-radius: var(--radius); padding: 0.75rem 1rem; }
+  .speed-ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .prog-bar-wrap { background: var(--bg2); border-radius: 4px; height: 6px; overflow: hidden; margin-bottom: 1rem; }
+  .prog-bar-fill { background: var(--sesi-blue); height: 100%; width: 0%; transition: width 0.08s; }
+  .cur-att { font-family: var(--mono); font-size: 38px; font-weight: 500; letter-spacing: 0.2em; line-height: 1.1; margin-bottom: 12px; }
+  .result-box { padding: 1rem 1.25rem; border-radius: var(--radius-lg); border: 1px solid; }
+  .result-box.found { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+  .result-box.capped { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+  .hist-table { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .hist-row { display: grid; grid-template-columns: 70px 1fr 100px 70px 80px; gap: 8px; align-items: center; padding: 8px 12px; font-size: 13px; }
+  .hist-row + .hist-row { border-top: 1px solid var(--border); }
+  .hist-head { font-size: 11px; color: var(--text3); font-weight: 600; background: var(--bg2); }
+  .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cap-warn { font-size: 12px; color: var(--warn); display: none; }
+  .mono { font-family: var(--mono); }
+  .page-footer { border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 1rem; font-size: 12px; color: var(--text3); text-align: center; }
+  @media (max-width: 520px) {
+    .page-header { padding: 0.75rem 1rem; }
+    .page-header img { height: 34px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .proj-row { grid-template-columns: 1fr 80px; }
+    .proj-row span:nth-child(2) { display: none; }
+    .hist-row { grid-template-columns: 60px 1fr 90px 60px; }
+    .hist-row span:last-child { display: none; }
+    .cur-att { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <img src="data:image/png;base64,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" alt="SESI — Serviço Social da Indústria" />
+  <div class="header-info">
+    <div class="prof">Professor Yuri Tobias</div>
+    <div class="disciplina">Matemática · Análise Combinatória</div>
+  </div>
+</header>
+<div class="header-accent"></div>
+
+<div class="container">
+
+  <h1>Simulador de Força Bruta</h1>
+  <p class="subtitle">Atividade prática · Segurança de senhas e análise combinatória</p>
+
+  <div class="sec grid2">
+    <div>
+      <label>Senha (2 a 4 caracteres)</label>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="pwd-in" maxlength="4" placeholder="ex: 7392" oninput="refresh()" style="flex:1; font-family:var(--mono); font-size:18px; letter-spacing:0.15em;" />
+        <button onclick="genPwd()" style="white-space:nowrap; font-size:13px; padding:0 12px;">↻ gerar</button>
+      </div>
+    </div>
+    <div>
+      <label>Conjunto de caracteres</label>
+      <select id="cs-sel" onchange="refresh()">
+        <option value="digits">Apenas dígitos · 10 símbolos</option>
+        <option value="lower">Dígitos + letras minúsculas · 36 símbolos</option>
+        <option value="mixed">Dígitos + minúsculas + maiúsculas · 62 símbolos</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="sec formula-box">
+    <span style="font-size:12px; color:var(--text2);">combinações possíveis = |conjunto|<sup style="font-size:10px;">comprimento</sup></span>
+    <div style="margin-top:4px; font-size:17px; font-weight:500;" id="math-line">Digite ou gere uma senha acima</div>
+    <div style="font-size:12px; color:var(--text2); margin-top:3px;" id="math-note"></div>
+  </div>
+
+  <div class="sec proj-table">
+    <div class="proj-header">Projeção · tempo para esgotar todas as combinações (pior caso)</div>
+    <div class="proj-row" style="border-top:none; font-size:11px; color:var(--text3); font-weight:600; background:var(--bg2); padding:6px 12px;">
+      <span>Cenário de ataque</span><span>Velocidade</span><span>Tempo estimado</span>
+    </div>
+    <div class="proj-row">
+      <span>Ataque online <span style="font-size:11px; color:var(--text2)">(servidor limita após erros)</span></span>
+      <span class="mono" style="font-size:12px;">10 /s</span>
+      <span id="pt-online" class="mono" style="font-weight:500;">—</span>
+    </div>
+    <div class="proj-row">
+      <span>CPU moderna <span style="font-size:11px; color:var(--text2)">(ataque offline)</span></span>
+      <span class="mono" style="font-size:12px;">10⁶ /s</span>
+      <span id="pt-cpu" class="mono" style="font-weight:500;">—</span>
+    </div>
+    <div class="proj-row">
+      <span>GPU dedicada <span style="font-size:11px; color:var(--text2)">(ex: RTX 4090)</span></span>
+      <span class="mono" style="font-size:12px;">10¹⁰ /s</span>
+      <span id="pt-gpu" class="mono" style="font-weight:500;">—</span>
+    </div>
+  </div>
+
+  <div class="sec speed-box">
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+      <div style="flex:1; min-width:200px;">
+        <label id="speed-lbl" style="margin-bottom:6px;">Velocidade da simulação: <strong>50 tentativas/s</strong></label>
+        <input type="range" id="speed-sl" min="0" max="4" value="1" step="1" oninput="updateSpeedLabel()" />
+        <div class="speed-ticks"><span>5/s</span><span>50/s</span><span>500/s</span><span>5.000/s</span><span>50.000/s</span></div>
+      </div>
+      <div style="font-size:12px; color:var(--text2); max-width:200px; line-height:1.5;" id="speed-hint">Bom para ver cada tentativa individualmente</div>
+    </div>
+  </div>
+
+  <div class="sec btn-row">
+    <button id="start-btn" onclick="startBF()" style="font-size:14px; padding:9px 22px; background:var(--sesi-blue); color:#fff; border-color:var(--sesi-blue);">▶ Iniciar</button>
+    <button id="stop-btn" onclick="stopBF()" disabled style="font-size:14px; padding:9px 18px;">◼ Parar</button>
+    <button onclick="resetBF()" style="font-size:14px; padding:9px 18px;">↺ Reiniciar</button>
+    <span class="cap-warn" id="cap-warn">⚠ Simulação limitada a 30s — a senha será localizada ao final</span>
+  </div>
+
+  <div id="prog-sec" class="sec" style="display:none;">
+    <div style="font-size:11px; color:var(--text2); letter-spacing:0.08em; margin-bottom:6px; text-transform:uppercase;">Tentativa Atual</div>
+    <div class="cur-att" id="cur-att">----</div>
+    <div class="prog-bar-wrap"><div class="prog-bar-fill" id="prog-bar"></div></div>
+    <div class="stat-grid">
+      <div class="stat-card"><p class="stat-lbl">Tentativas</p><p class="stat-val" id="att-count">0</p></div>
+      <div class="stat-card"><p class="stat-lbl">Total possível</p><p class="stat-val" id="att-total">—</p></div>
+      <div class="stat-card"><p class="stat-lbl">Velocidade real</p><p class="stat-val" id="speed-real">0/s</p></div>
+      <div class="stat-card"><p class="stat-lbl">Progresso</p><p class="stat-val" id="prog-pct">0%</p></div>
+    </div>
+  </div>
+
+  <div id="result-sec" class="sec result-box" style="display:none;">
+    <p style="font-size:15px; font-weight:500; margin:0 0 4px;" id="result-title">Senha encontrada!</p>
+    <p id="result-txt" style="font-size:13px; margin:0; font-family:var(--mono); line-height:1.7; white-space:pre-line;"></p>
+  </div>
+
+  <div id="hist-sec" class="sec" style="display:none;">
+    <p style="font-size:11px; color:var(--text2); font-weight:600; margin:0 0 8px; text-transform:uppercase; letter-spacing:0.06em;">Histórico de execuções</p>
+    <div class="hist-table">
+      <div class="hist-row hist-head"><span>Senha</span><span>Conjunto</span><span>Tentativas</span><span>Sim.(s)</span><span>Veloc.</span></div>
+      <div id="hist-body"></div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    SESI Poços de Caldas · Professor Yuri Tobias · Matemática
+  </div>
+
+</div>
+<script>
+const CS={digits:"0123456789",lower:"0123456789abcdefghijklmnopqrstuvwxyz",mixed:"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"};
+const CS_NAMES={digits:"dígitos (10)",lower:"díg.+min. (36)",mixed:"díg.+min.+mai. (62)"};
+const SPEEDS=[5,50,500,5000,50000];
+const SPEED_HINTS=["Ideal para acompanhar cada tentativa com calma","Bom para ver o processo em ação","Equilíbrio entre visibilidade e agilidade","Senhas longas ficam visíveis mais rápido","Para demonstrar escala em grandes conjuntos"];
+const SCENARIOS=[{id:"online",speed:10},{id:"cpu",speed:1e6},{id:"gpu",speed:1e10}];
+const SIM_CAP_MS=30000;
+let running=false,rafId=null,currentIdx=0,targetIdx=0,total=0,chars="",pwdLen=0,simSpeed=0,startTime=0,history=[];
+function idx2str(idx,c,len){let r="",n=idx;for(let i=0;i<len;i++){r=c[n%c.length]+r;n=Math.floor(n/c.length);}return r;}
+function str2idx(s,c){let idx=0;for(let i=0;i<s.length;i++){const p=c.indexOf(s[i]);if(p<0)return -1;idx=idx*c.length+p;}return idx;}
+function fmtTime(s){
+  if(s<0.001)return"instantâneo";if(s<1)return"< 1 segundo";
+  if(s<60){const v=Math.ceil(s);return v+(v===1?" segundo":" segundos");}
+  if(s<3600){const v=Math.ceil(s/60);return"~"+v+" minuto"+(v===1?"":"s");}
+  if(s<86400)return"~"+(s/3600).toFixed(1)+" horas";
+  if(s<86400*30)return"~"+(s/86400).toFixed(1)+" dias";
+  if(s<86400*365)return"~"+Math.round(s/(86400*30))+" meses";
+  if(s<86400*365*1000)return"~"+Math.round(s/(86400*365))+" anos";
+  if(s<86400*365*1e6)return"~"+Math.round(s/(86400*365*1000))+" milênios";
+  return"> 1 milhão de anos";
+}
+function timeColor(s){if(s<60)return"var(--danger)";if(s<86400*365)return"var(--warn)";return"var(--success)";}
+function updateProjection(tot){SCENARIOS.forEach(sc=>{const el=document.getElementById("pt-"+sc.id),t=tot/sc.speed;el.textContent=fmtTime(t);el.style.color=timeColor(t);});}
+function refresh(){
+  const pwd=document.getElementById('pwd-in').value;
+  const cs=CS[document.getElementById('cs-sel').value];
+  const ml=document.getElementById('math-line'),mn=document.getElementById('math-note');
+  if(!pwd){ml.textContent="Digite ou gere uma senha acima";mn.textContent="";SCENARIOS.forEach(sc=>{const el=document.getElementById("pt-"+sc.id);el.textContent="—";el.style.color="";});document.getElementById('cap-warn').style.display='none';return;}
+  const tot=Math.pow(cs.length,pwd.length);
+  ml.textContent=cs.length+"^"+pwd.length+" = "+tot.toLocaleString('pt-BR')+" combinações";
+  const idx=str2idx(pwd,cs);
+  if(idx<0){mn.textContent="⚠ Caractere inválido para este conjunto";mn.style.color="var(--danger)";}
+  else{mn.style.color="";mn.textContent='"'+pwd+'" é a tentativa nº '+(idx+1).toLocaleString('pt-BR')+' ('+((idx+1)/tot*100).toFixed(1)+'% do espaço)';}
+  updateProjection(tot);
+  const spd=SPEEDS[parseInt(document.getElementById('speed-sl').value)];
+  document.getElementById('cap-warn').style.display=(idx+1)/spd>30?'inline':'none';
+}
+function updateSpeedLabel(){
+  const v=parseInt(document.getElementById('speed-sl').value);
+  document.getElementById('speed-lbl').innerHTML='Velocidade da simulação: <strong>'+SPEEDS[v].toLocaleString('pt-BR')+' tentativas/s</strong>';
+  document.getElementById('speed-hint').textContent=SPEED_HINTS[v];
+  refresh();
+}
+function genPwd(){
+  const cs=CS[document.getElementById('cs-sel').value],len=4,tot=Math.pow(cs.length,len);
+  document.getElementById('pwd-in').value=idx2str(Math.floor(tot*(0.55+Math.random()*0.40)),cs,len);
+  refresh();
+}
+function startBF(){
+  const pwd=document.getElementById('pwd-in').value.trim();
+  if(pwd.length<2){alert("Digite ou gere uma senha com 2 a 4 caracteres.");return;}
+  const csId=document.getElementById('cs-sel').value;chars=CS[csId];
+  for(const c of pwd){if(!chars.includes(c)){alert('O caractere "'+c+'" não pertence ao conjunto selecionado.');return;}}
+  pwdLen=pwd.length;targetIdx=str2idx(pwd,chars);total=Math.pow(chars.length,pwdLen);
+  currentIdx=0;simSpeed=SPEEDS[parseInt(document.getElementById('speed-sl').value)];startTime=performance.now();running=true;
+  document.getElementById('prog-sec').style.display='block';document.getElementById('result-sec').style.display='none';
+  document.getElementById('att-total').textContent=total.toLocaleString('pt-BR');
+  document.getElementById('start-btn').disabled=true;document.getElementById('stop-btn').disabled=false;
+  function tick(){
+    if(!running)return;
+    const elapsed=performance.now()-startTime;
+    const end=Math.min(Math.floor(simSpeed*elapsed/1000)+1,targetIdx+1);
+    if(end>currentIdx){
+      currentIdx=end;
+      const cur=idx2str(end-1,chars,pwdLen),pct=end/total*100,realSpd=Math.round(end/(elapsed/1000));
+      document.getElementById('cur-att').textContent=cur;document.getElementById('att-count').textContent=end.toLocaleString('pt-BR');
+      document.getElementById('speed-real').textContent=realSpd.toLocaleString('pt-BR')+'/s';
+      document.getElementById('prog-pct').textContent=pct.toFixed(2)+'%';
+      document.getElementById('prog-bar').style.width=Math.min(100,pct)+'%';
+    }
+    const capReached=elapsed>=SIM_CAP_MS;
+    if(currentIdx>=targetIdx+1||capReached){
+      running=false;document.getElementById('start-btn').disabled=false;document.getElementById('stop-btn').disabled=true;
+      const elapsedSec=elapsed/1000,capApplied=capReached&&currentIdx<targetIdx+1;
+      if(capApplied){document.getElementById('cur-att').textContent=pwd;document.getElementById('prog-bar').style.width='100%';document.getElementById('prog-pct').textContent='100.00%';}
+      const rDiv=document.getElementById('result-sec');rDiv.className='sec result-box '+(capApplied?'capped':'found');rDiv.style.display='block';
+      document.getElementById('result-title').textContent=capApplied?"Tempo esgotado — senha localizada ao final":"Senha encontrada!";
+      document.getElementById('result-txt').textContent='"'+pwd+'" encontrada na tentativa '+(targetIdx+1).toLocaleString('pt-BR')+' de '+total.toLocaleString('pt-BR')+'\n'+((targetIdx+1)/total*100).toFixed(4)+'% do espaço · tempo de simulação: '+elapsedSec.toFixed(2)+'s';
+      addHistory(pwd,csId,total,targetIdx+1,elapsedSec,simSpeed);
+    }else{rafId=requestAnimationFrame(tick);}
+  }
+  rafId=requestAnimationFrame(tick);
+}
+function stopBF(){running=false;cancelAnimationFrame(rafId);document.getElementById('start-btn').disabled=false;document.getElementById('stop-btn').disabled=true;}
+function resetBF(){stopBF();document.getElementById('prog-sec').style.display='none';document.getElementById('result-sec').style.display='none';document.getElementById('cur-att').textContent='----';document.getElementById('att-count').textContent='0';document.getElementById('speed-real').textContent='0/s';document.getElementById('prog-pct').textContent='0%';document.getElementById('prog-bar').style.width='0%';}
+function addHistory(pwd,csId,tot,found,elapsed,spd){
+  history.unshift({pwd,csId,tot,found,elapsed,spd});if(history.length>6)history.pop();
+  document.getElementById('hist-body').innerHTML=history.map((h,i)=>'<div class="hist-row"'+(i===0?' style="background:var(--bg2)"':'')+'>'+
+    '<span class="mono" style="font-weight:500;">"'+h.pwd+'"</span>'+
+    '<span style="font-size:12px;color:var(--text2);">'+CS_NAMES[h.csId]+'</span>'+
+    '<span class="mono" style="font-size:12px;">'+h.found.toLocaleString('pt-BR')+'</span>'+
+    '<span class="mono" style="font-size:12px;">'+h.elapsed.toFixed(2)+'s</span>'+
+    '<span class="mono" style="font-size:12px;">'+h.spd.toLocaleString('pt-BR')+'/s</span>'+
+  '</div>').join('');
+  document.getElementById('hist-sec').style.display='block';
+}
+updateSpeedLabel();
+</script>
+</body>
+</html>
